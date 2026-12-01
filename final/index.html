@@ -2929,7 +2929,7 @@ const DIST_KEY = '';   /* 비워 둔다 — 구울 때 넣는다. node 검증/�
 const DIST_IMGKEY = '';   /* 비워 둔다 — 구울 때 넣는다. node 검증/배포굽기.js --키 <파일> */
 /* 배포판은 프롬프트가 빠진 판이라 중계 없이는 못 돈다.
    구울 때 심는다 — node 검증/배포굽기.js --중계 <주소> <초대코드> */
-const DIST_RELAY = 'https://b237-rp-final.amuselk.workers.dev';
+const DIST_RELAY = 'https://b238-rp-final.amuselk.workers.dev';
 const DIST_CODE  = '';
 
 /* ═══════════════ 내 판 ═══════════════
@@ -15103,8 +15103,15 @@ function provOpt(model){
    까닭이 무엇이든 **끊긴 채로 두는 것**이 문제라 한 번 이어받는다.
    이어받기가 안 되면 지금과 같아질 뿐 나빠지지 않는다 */
 /* 문장으로 맺혔나. 한국어 종결과 문장부호, 닫는 따옴표까지 본다 */
+/* ★ 261202 최종앱 b238 — 앱만 읽는 「결」 표 줄(CHARM_RE · 화면에서 숨기는 줄)도 떼고 본다.
+   b237 실제 대화에서 답이 「…대사." / 결=솔직함/① / [상태] …」 로 끝났는데, 상태 줄만 떼고 보니 끝이 「결=…/①」 이라
+   끊긴 답으로 판정해 이어받기를 불렀고, 이어 쓴 글(주인공 몫까지)이 표 줄 뒤에 붙어 화면에 보였다.
+   표 줄은 scrubOut 의 결표가르기가 이미 제 줄로 떼어 두므로, 줄머리가 「결=」 인 줄만 빼면 된다.
+   본문 줄 · 상태 줄은 그대로 본다. CHARM_RE 가 없는 검증 도구 사본에서는 전처럼 본다 */
+const 결줄인가 = 줄 => typeof CHARM_RE !== 'undefined' && CHARM_RE.test(줄);
 const 맺혔나 = t => {
-  const x = String(t || '').replace(/\n?[ \t]*\[상태\][^\n]*/g, '').trim();
+  const x = String(t || '').replace(/\n?[ \t]*\[상태\][^\n]*/g, '')
+    .split('\n').filter(줄 => !결줄인가(줄)).join('\n').trim();
   if (!x) return true;
   return /[.!?…"”'’」』)]\s*$/.test(x) || /(다|요|까|죠|군|네|지|야|어|해|음|임)\s*$/.test(x);
 };
@@ -15260,9 +15267,13 @@ async function streamInto(target, CTX, signal){
             if (!덧) break;
             /* 상태 줄이 이미 있으면 그 앞에 끼워 넣는다 — 뒤에 붙이면 상태가 본문 위로 간다 */
             const m = clean.match(/\n?[ \t]*\[상태\][^\n]*/);
-            clean = m
-              ? clean.slice(0, m.index).trimEnd() + ' ' + 덧 + clean.slice(m.index)
-              : clean.trimEnd() + ' ' + 덧;
+            /* ★ 261202 최종앱 b238 — 끼워 넣을 자리 바로 앞에 「결」 표 줄이 있으면 그 줄 앞(본문 끝)에 붙인다.
+               전에는 표 줄 끝에 붙어 「결=…/① 이어 쓴 글」 한 줄이 되었다. 표 줄이 없으면 전과 똑같다 */
+            const 앞줄들 = (m ? clean.slice(0, m.index) : clean).trimEnd().split('\n');
+            const 표줄들 = [];
+            while (앞줄들.length > 1 && 결줄인가(앞줄들[앞줄들.length - 1])) 표줄들.unshift(앞줄들.pop());
+            clean = 앞줄들.join('\n').trimEnd() + ' ' + 덧 + (표줄들.length ? '\n' + 표줄들.join('\n') : '')
+              + (m ? clean.slice(m.index) : '');
             target.innerHTML = fmt(clean);
             if (맺혔나(clean)) break;
           }catch(_){ break; }   /* 이어받기가 안 되면 그대로 둔다 */
@@ -26454,11 +26465,11 @@ async function distSeed(){
 }
 
 /* ═══════════════ 버전 ═══════════════ */
-const APP_BUILD = 'b237';
-const APP_BUILT = '2026-12-02 05:25';
+const APP_BUILD = 'b238';
+const APP_BUILT = '2026-12-02 06:04';
 const APP_BAKED = true;   /* 이 파일은 구운 것입니다. 손으로 고치지 마십시오 —
                              01. 최종 결과물/index.html 을 고치고 node 03. 빌드·테스트 도구/1. 자주 쓰는 스크립트/본편굽기.js 를 다시 돌리십시오 */
-const APP_NOTE  = '답 다듬기 선택 기능 합침 기본 꺼짐';
+const APP_NOTE  = '내부 표 줄로 끝난 답을 끊긴 글로 보지 않게 고침';
 
 /* ★ 260930 첫앱개선 — **새 판 띠**(계획서 4.8 「버전 번호 · 구버전 알림 배너 — 가장 먼저」 · 미적용 장부 4-4).
    260918 델타 — 회원님이 시험하신 판이 고침이 안 들어간 판이었고 둘 다 몰랐다.
